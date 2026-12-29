@@ -12,11 +12,13 @@ notebooks/mlp_ablations_lengthy.ipynb
 track_accumulation.md
 notebooks/track_accumulation_n20_allsensors.ipynb
 MLP_MaxAD_Findings.md
-final_report.pdf
 final_report_ieee.pdf
 final_report_ieee.aux
 final_report_ieee.log
 final_report_ieee.out
+final_report.md
+final_report_ieee.tex
+pipeline_overview.png
 results/*
 !results/mlp/
 results/mlp/*
@@ -41,7 +43,6 @@ results/track_accumulation_rnn/*
 !results/track_accumulation_rnn/N20_stride1_fusion_pooled_gru64_allsensors/
 results/track_accumulation_rnn/N20_stride1_fusion_pooled_gru64_allsensors/*
 !results/track_accumulation_rnn/N20_stride1_fusion_pooled_gru64_allsensors/fusion_test_confusion_matrix.png
-!results/final_report/
 scratch_exploration/
 social/
 __pycache__/
