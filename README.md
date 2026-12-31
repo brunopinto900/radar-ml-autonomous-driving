@@ -34,6 +34,41 @@ higher under a different checkpoint convention, excluded here until it's re-test
 fairly. Every design choice behind these numbers is backed by a validated
 experiment, see "Where to start reading" below.
 
+## Key findings
+
+- **The one persistent error has a confirmed root cause.** 15% of `large_vehicle`
+  tracks are misclassified as `car`, traced into the model's own embedding space
+  and confirmed independently by a k-NN check at the feature level: a genuine
+  ambiguity already present in the radar data. See
+  [The large_vehicle/car confusion](#the-large_vehiclecar-confusion) below.
+- **The accuracy plateau holds across every architecture tried**: GRU,
+  fusion, a Transformer, a selective state-space model (Mamba), and
+  point-level self-attention all land in the same 0.86-0.89 band on the same
+  frozen embeddings. End-to-end fine-tuning of the encoder itself landed
+  slightly below the frozen baseline too, pointing at a ceiling in the data
+  itself. Full ablation table in the report.
+- **One feature explains almost the whole single-scan encoding gain.** Four
+  different histogram/statistical reductions of the same 5 features (equal-width
+  bins, quantile bins, mean/std, median/maxAD) land within 0.011 macro F1 of
+  each other across 6 folds, tighter than their own fold-to-fold noise, so the
+  reduction method barely matters. Adding one feature, `range_sc`, to the
+  baseline is the actual validated lever (+0.02 to +0.03 macro F1, 6/6 folds).
+  An earlier attempt at polar position features underperformed baseline
+  outright (macro F1 0.65-0.66) and was dropped.
+- **Carrying hidden state across windows is the single largest regression in
+  the whole study** (-0.054), and it's class-specific: `car`/`two_wheeler`
+  (stable identity) are untouched, `pedestrian`/`pedestrian_group` (an
+  instantaneous point-density judgment, re-made fresh every window) take the
+  full hit. Carried memory makes the model slower to update exactly where the
+  judgment needs re-evaluating every window.
+
+The architecture-plateau and hidden-state findings above come from a single
+split, not cross-validated; the feature-vs-encoding finding is the one checked
+across 6 folds. See the report's ablation table for the full caveat.
+- **Causal, O(1) streaming inference.** The frozen encoder and causal GRU
+  process one new scan at a time; cost per scan stays constant regardless of a
+  track's history length. See [How it works](#how-it-works) below.
+
 ## Headline results
 
 | stage | macro F1 | what changed |
