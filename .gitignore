@@ -2,6 +2,7 @@ data/
 older_docs/
 .radar_ml/
 TODO.md
+NEXT_STEPS.md
 interview.md
 EDA.md
 FEATURE_MAP_FINDINGS.md
@@ -33,7 +34,10 @@ results/fold_stability/*
 results/class_imbalance/*
 !results/class_imbalance/class_counts_merged.png
 !results/radarscenes_sensor_layout.png
-!results/sequence_107_fusion_predictions.gif
+!results/hook_camera_radar_gru.gif
+!results/conference_demo.mp4
+!results/diagram_pipeline.png
+!results/diagram_encoder.png
 !results/deepreflecs/
 results/deepreflecs/*
 !results/deepreflecs/deepreflecs_confusion_matrix.png
@@ -43,6 +47,11 @@ results/track_accumulation_rnn/*
 !results/track_accumulation_rnn/N20_stride1_fusion_pooled_gru64_allsensors/
 results/track_accumulation_rnn/N20_stride1_fusion_pooled_gru64_allsensors/*
 !results/track_accumulation_rnn/N20_stride1_fusion_pooled_gru64_allsensors/fusion_test_confusion_matrix.png
+!results/track_accumulation/
+results/track_accumulation/*
+!results/track_accumulation/N20_stride1_allsensors/
+results/track_accumulation/N20_stride1_allsensors/*
+!results/track_accumulation/N20_stride1_allsensors/lv_car_tsne.png
 scratch_exploration/
 social/
 __pycache__/

@@ -4,6 +4,19 @@
 `pedestrian`, `pedestrian_group`) on the [RadarScenes](https://radar-scenes.com/)
 dataset (158 sequences, 4 radar sensors + camera + odometry, point-wise labels).
 
+![Causal GRU, live per-scan prediction on a held-out test scene: camera for context, radar point cloud is the actual model input, each color is one independently tracked and classified object](results/hook_camera_radar_gru.gif)
+
+Camera on the left is context only, never seen by the model; the radar point cloud
+on the right is the only input. Same held-out test scene, same causal GRU behind
+the headline 0.8897 macro F1 below. Each color is a separate tracked object,
+classified independently and live, `car`, `large_vehicle`, `pedestrian`, and
+`pedestrian_group` all at once in the same scan.
+
+The one case it still gets wrong: a `large_vehicle` read as a `car`. That traces
+to a genuine ambiguity already present in the radar data itself, confirmed in the
+model's own embedding space, see [The large_vehicle/car confusion](#the-large_vehiclecar-confusion)
+below.
+
 ## Abstract
 
 A single radar detection instance (one object, one scan) averages only ~2.9 points,
@@ -13,10 +26,13 @@ F1, a sparsity ceiling, not a model capacity one. Accumulating a tracked object'
 points across its last N radar scans instead of classifying each scan in isolation
 attacks that ceiling directly: a naive pooled baseline (N=20 scans, all sensors, no
 notion of scan order) already reaches 0.8613 macro F1 from more points per decision
-alone. The best result, 0.8897 macro F1, adds a causal GRU that consumes the
-sequence of per-scan embeddings directly, fused with the order-blind pooled
-embedding through a small trained classifier head. Every design choice behind these
-numbers is backed by a validated experiment, see "Where to start reading" below.
+alone. Under this project's standard training convention (final-epoch weights, no
+checkpoint selection, applied to every model here), the best result is 0.8897 macro
+F1, from a causal GRU over per-scan embeddings fused with the order-blind pooled
+embedding through a small trained classifier head; a second architecture scored
+higher under a different checkpoint convention, excluded here until it's re-tested
+fairly. Every design choice behind these numbers is backed by a validated
+experiment, see "Where to start reading" below.
 
 ## Headline results
 
@@ -27,12 +43,41 @@ numbers is backed by a validated experiment, see "Where to start reading" below.
 | + GRU over per-scan embeddings | 0.8895 | causal sequence model on frozen per-scan embeddings |
 | + fusion (pooled + GRU) | **0.8897** | concatenate both views, small trained head |
 
+## How it works
+
+![Pipeline: radar point cloud, FIFO buffer of the last N scans, frozen encoder plus causal GRU, classification](results/diagram_pipeline.png)
+
+A per-track FIFO buffer holds the last N scans; a frozen encoder turns each
+scan into a 32-d embedding; a causal GRU carries one hidden state per track,
+updated every scan, into a 5-way classification.
+
+![DeepReflecs encoder detail: per-point shared MLP, global context layer, second shared MLP, masked max-pool, embedding, feeding a causal GRU](results/diagram_encoder.png)
+
+The encoder is DeepReflecs [Ulrich, Glaser & Timm, *IEEE RadarConf* 2021,
+arXiv:2010.09273], a per-point shared-weight network (PointNet-style). Unlike
+plain PointNet, a global context layer sits between the two per-point stages,
+so the second stage already sees a whole-object summary before producing its
+own output. It's frozen once trained; only the GRU and classifier head are
+trained for this task.
+
+## The large_vehicle/car confusion
+
 ![Fusion model confusion matrix, N=20 all sensors](results/track_accumulation_rnn/N20_stride1_fusion_pooled_gru64_allsensors/fusion_test_confusion_matrix.png)
 
-![Fusion model live predictions, sequence 107](results/sequence_107_fusion_predictions.gif)
+0.8897 macro F1 overall (fusion model, headline result). The one structured
+error: 15% of `large_vehicle` tracks are read as `car` (the reverse barely
+happens, 3.8%).
+
+![t-SNE of the pooled embedding: confused large_vehicle detections sit inside the true car cluster, separate from correctly classified large_vehicle](results/track_accumulation/N20_stride1_allsensors/lv_car_tsne.png)
+
+The confused tracks (red) sit inside the true `car` cluster in the model's own
+embedding space, separate from correctly classified `large_vehicle` (orange). A
+k-NN check at the feature level reaches the same conclusion, full detail in the
+report.
 
 Full writeup, single-scan through multi-scan, with confusion-matrix interpretation
-and ablations: `final_report.md` (renders directly on GitHub) or `notebooks/final_report.ipynb`.
+and ablations: `final_report.pdf` or `notebooks/final_report.ipynb` (both render
+directly on GitHub).
 
 ## Setup
 
@@ -96,7 +141,7 @@ python3 scripts/run_multiscan_pipeline.py 50 all       # N=50, all sensors
 
 ## Where to start reading
 
-1. `final_report.md` (or `notebooks/final_report.ipynb`, same content): single-scan
+1. `final_report.pdf` (or `notebooks/final_report.ipynb`, same content): single-scan
    through multi-scan, one document, abstract and headline results up front,
    confusion-matrix interpretation, brief ablations, conclusions and future work.
    Start here.
